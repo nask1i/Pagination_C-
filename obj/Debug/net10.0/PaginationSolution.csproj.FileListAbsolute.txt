@@ -206,3 +206,4 @@ C:\Users\nazar.idrizi\RiderProjects\PaginationSolution\PaginationSolution\bin\De
 C:\Users\nazar.idrizi\RiderProjects\PaginationSolution\PaginationSolution\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
 C:\Users\nazar.idrizi\RiderProjects\PaginationSolution\PaginationSolution\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
 C:\Users\nazar.idrizi\RiderProjects\PaginationSolution\PaginationSolution\bin\Debug\net10.0\Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore.dll
+C:\Users\nazar.idrizi\RiderProjects\PaginationSolution\PaginationSolution\obj\Debug\net10.0\PaginationSolution.sourcelink.json

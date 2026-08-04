@@ -3,13 +3,17 @@
 @using Microsoft.EntityFrameworkCore
 @using PaginationSolution.Data
 @using PaginationSolution.Models
+@using QuestPDF.Fluent
+@using QuestPDF.Helpers
+@using QuestPDF.Infrastructure
 @inject IDbContextFactory<TaxiDb> DbFactory
+@inject IJSRuntime JS
 
 <h3>Taxi Trips</h3>
 
 <div>
     <label>Search:</label>
-    <input type="text" @bind="SearchTerm" @bind:event="oninput" @onkeyup="HandleSearch" />
+        <input type="text" @bind="SearchTerm" @bind:event="oninput" @onkeyup="HandleSearch" />
 
     <label>Page Size:</label>
     <select @onchange="OnPageSizeChanged">
@@ -18,7 +22,14 @@
         <option value="50">50</option>
         <option value="100">100</option>
     </select>
+
+    <button @onclick="ExportToPdf" style="margin-left: 15px;">Export to PDF</button>
 </div>
+
+@if (!string.IsNullOrEmpty(PdfErrorMessage))
+{
+    <div color="red">Error exporting PDF: @PdfErrorMessage</div>
+}
 
 <br />
 
@@ -27,11 +38,23 @@
     <table border="1" cellpadding="5" cellspacing="0">
         <thead>
             <tr>
-                <th @onclick="ToggleSort">Medallion</th>
-                <th>Hack License</th>
-                <th>Distance</th>
-                <th>Fare</th>
-                <th>Total</th>
+                <th @onclick='() => Sort("Medallion")'>Medallion @GetSortIcon("Medallion")</th>
+                <th @onclick='() => Sort("HackLicense")'>Hack License @GetSortIcon("HackLicense")</th>
+                <th @onclick='() => Sort("PickupDateTime")'>Pickup DateTime @GetSortIcon("PickupDateTime")</th>
+                <th @onclick='() => Sort("DropOffDateTime")'>Dropoff DateTime @GetSortIcon("DropOffDateTime")</th>
+                <th @onclick='() => Sort("TripTimeInSecs")'>Trip Time (s) @GetSortIcon("TripTimeInSecs")</th>
+                <th @onclick='() => Sort("TripDistance")'>Distance @GetSortIcon("TripDistance")</th>
+                <th @onclick='() => Sort("PickupLongitude")'>Pickup Longitude @GetSortIcon("PickupLongitude")</th>
+                <th @onclick='() => Sort("PickUpLatitude")'>Pickup Latitude @GetSortIcon("PickUpLatitude")</th>
+                <th @onclick='() => Sort("DropOffLongitude")'>Dropoff Longitude @GetSortIcon("DropOffLongitude")</th>
+                <th @onclick='() => Sort("DropOffLatitude")'>Dropoff Latitude @GetSortIcon("DropOffLatitude")</th>
+                <th @onclick='() => Sort("PaymentType")'>Payment Type @GetSortIcon("PaymentType")</th>
+                <th @onclick='() => Sort("FareAmount")'>Fare Amount @GetSortIcon("FareAmount")</th>
+                <th @onclick='() => Sort("Surcharge")'>Surcharge @GetSortIcon("Surcharge")</th>
+                <th @onclick='() => Sort("MtaTax")'>MTA Tax @GetSortIcon("MtaTax")</th>
+                <th @onclick='() => Sort("TipAmount")'>Tip Amount @GetSortIcon("TipAmount")</th>
+                <th @onclick='() => Sort("TollsAmount")'>Tolls Amount @GetSortIcon("TollsAmount")</th>
+                <th @onclick='() => Sort("TotalAmount")'>Total Amount @GetSortIcon("TotalAmount")</th>
             </tr>
         </thead>
         <tbody>
@@ -40,9 +63,21 @@
                 <tr>
                     <td>@trip.Medallion</td>
                     <td>@trip.HackLicense</td>
-                    <td>@trip.TripDistance</td>
-                    <td>@trip.FareAmount</td>
-                    <td>@trip.TotalAmount</td>
+                    <td>@trip.PickupDateTime?.ToString("g")</td>
+                    <td>@trip.DropoffDateTime?.ToString("g")</td>
+                    <td>@trip.TripTimeInSecs</td>
+                    <td>@trip.TripDistance?.ToString("N2")</td>
+                    <td>@trip.PickupLongitude</td>
+                    <td>@trip.PickupLatitude</td>
+                    <td>@trip.DropoffLongitude</td>
+                    <td>@trip.DropoffLatitude</td>
+                    <td>@trip.PaymentType</td>
+                    <td>@trip.FareAmount?.ToString("C")</td>
+                    <td>@trip.Surcharge?.ToString("C")</td>
+                    <td>@trip.MtaTax?.ToString("C")</td>
+                    <td>@trip.TipAmount?.ToString("C")</td>
+                    <td>@trip.TollsAmount?.ToString("C")</td>
+                    <td>@trip.TotalAmount?.ToString("C")</td>
                 </tr>
             }
         </tbody>
@@ -51,13 +86,13 @@
     <br />
 
     <div>
-        <button class="btn btn-primary" @onclick="() => ChangePage(1)" disabled="@(CurrentPage == 1)">First</button>
-        <button class="btn btn-primary" @onclick="() => ChangePage(CurrentPage - 1)" disabled="@(CurrentPage == 1)">Previous</button>
+        <button @onclick="() => ChangePage(1)" disabled="@(CurrentPage == 1)">First</button>
+        <button @onclick="() => ChangePage(CurrentPage - 1)" disabled="@(CurrentPage == 1)">Previous</button>
 
         <span>Page @CurrentPage of @TotalPages</span>
 
-        <button class="btn btn-primary" @onclick="() => ChangePage(CurrentPage + 1)" disabled="@(CurrentPage >= TotalPages)">Next</button>
-        <button class="btn btn-primary" @onclick="() => ChangePage(TotalPages)" disabled="@(CurrentPage >= TotalPages)">Last</button>
+        <button @onclick="() => ChangePage(CurrentPage + 1)" disabled="@(CurrentPage >= TotalPages)">Next</button>
+        <button @onclick="() => ChangePage(TotalPages)" disabled="@(CurrentPage >= TotalPages)">Last</button>
     </div>
 }
 
@@ -69,26 +104,53 @@
     private int TotalPages => (int)Math.Ceiling((double)TotalRecords / PageSize);
 
     private string SearchTerm = string.Empty;
+    private string SortColumn = "Medallion";
     private bool SortAscending = true;
 
     protected override async Task OnInitializedAsync() => await LoadDataAsync();
 
-    private async Task LoadDataAsync()
+    private IQueryable<TaxiTrip> GetFilteredAndSortedQuery(TaxiDb context)
     {
-        await using var context = await DbFactory.CreateDbContextAsync();
         IQueryable<TaxiTrip> query = context.TaxiTrips;
 
         if (!string.IsNullOrWhiteSpace(SearchTerm))
         {
             string term = SearchTerm.Trim().ToLower();
-            query = query.Where(t => t.Medallion != null && t.Medallion.ToLower().Contains(term));
+            query = query.Where(t =>
+                (t.Medallion != null && t.Medallion.ToLower().Contains(term)) ||
+                (t.HackLicense != null && t.HackLicense.ToLower().Contains(term)) ||
+                (t.PaymentType != null && t.PaymentType.ToLower().Contains(term)));
         }
 
-        TotalRecords = await query.CountAsync();
+        return SortColumn switch
+        {
+            "Medallion" => SortAscending ? query.OrderBy(t => t.Medallion) : query.OrderByDescending(t => t.Medallion),
+            "HackLicense" => SortAscending ? query.OrderBy(t => t.HackLicense) : query.OrderByDescending(t => t.HackLicense),
+            "PickupDateTime" => SortAscending ? query.OrderBy(t => t.PickupDateTime) : query.OrderByDescending(t => t.PickupDateTime),
+            "DropOffDateTime" => SortAscending ? query.OrderBy(t => t.DropoffDateTime) : query.OrderByDescending(t => t.DropoffDateTime),
+            "TripTimeInSecs" => SortAscending ? query.OrderBy(t => t.TripTimeInSecs) : query.OrderByDescending(t => t.TripTimeInSecs),
+            "TripDistance" => SortAscending ? query.OrderBy(t => t.TripDistance) : query.OrderByDescending(t => t.TripDistance),
+            "PickupLongitude" => SortAscending ? query.OrderBy(t => t.PickupLongitude) : query.OrderByDescending(t => t.PickupLongitude),
+            "PickUpLatitude" => SortAscending ? query.OrderBy(t => t.PickupLatitude) : query.OrderByDescending(t => t.PickupLatitude),
+            "DropOffLongitude" => SortAscending ? query.OrderBy(t => t.DropoffLongitude) : query.OrderByDescending(t => t.DropoffLongitude),
+            "DropOffLatitude" => SortAscending ? query.OrderBy(t => t.DropoffLatitude) : query.OrderByDescending(t => t.DropoffLatitude),
+            "PaymentType" => SortAscending ? query.OrderBy(t => t.PaymentType) : query.OrderByDescending(t => t.PaymentType),
+            "FareAmount" => SortAscending ? query.OrderBy(t => t.FareAmount) : query.OrderByDescending(t => t.FareAmount),
+            "Surcharge" => SortAscending ? query.OrderBy(t => t.Surcharge) : query.OrderByDescending(t => t.Surcharge),
+            "MtaTax" => SortAscending ? query.OrderBy(t => t.MtaTax) : query.OrderByDescending(t => t.MtaTax),
+            "TipAmount" => SortAscending ? query.OrderBy(t => t.TipAmount) : query.OrderByDescending(t => t.TipAmount),
+            "TollsAmount" => SortAscending ? query.OrderBy(t => t.TollsAmount) : query.OrderByDescending(t => t.TollsAmount),
+            "TotalAmount" => SortAscending ? query.OrderBy(t => t.TotalAmount) : query.OrderByDescending(t => t.TotalAmount),
+            _ => SortAscending ? query.OrderBy(t => t.TotalAmount) : query.OrderByDescending(t => t.TotalAmount),
+        };
+    }
 
-        query = SortAscending 
-            ? query.OrderBy(t => t.Medallion) 
-            : query.OrderByDescending(t => t.Medallion);
+    private async Task LoadDataAsync()
+    {
+        using var context = await DbFactory.CreateDbContextAsync();
+        var query = GetFilteredAndSortedQuery(context);
+
+        TotalRecords = await query.CountAsync();
 
         Trips = await query
             .Skip((CurrentPage - 1) * PageSize)
@@ -118,9 +180,38 @@
         }
     }
 
-    private async Task ToggleSort()
+    private async Task Sort(string columnName)
     {
-        SortAscending = !SortAscending;
+        SortAscending = SortColumn != columnName || !SortAscending;
+        SortColumn = columnName;
         await LoadDataAsync();
     }
+
+    private string? PdfErrorMessage;
+
+    private async Task ExportToPdf()
+    {
+        PdfErrorMessage = null;
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var currentPageTrips = await GetFilteredAndSortedQuery(context)
+                .Skip((CurrentPage - 1) * PageSize)
+                .Take(PageSize)
+                .ToListAsync();
+
+            var pdfBytes = new PdfConversion(currentPageTrips).GeneratePdf();
+            using var stream = new MemoryStream(pdfBytes);
+            using var streamRef = new DotNetStreamReference(stream);
+
+            await JS.InvokeVoidAsync("downloadFileFromStream", "TaxiTrips_Report.pdf", streamRef);
+        }
+        catch (Exception ex)
+        {
+            PdfErrorMessage = ex.Message;
+            Console.WriteLine(ex);
+        }
+    }
+
+    private string GetSortIcon(string col) => SortColumn == col ? (SortAscending ? "↑" : "↓") : "↕";
 }

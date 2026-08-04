@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using PaginationSolution.Components;
 using PaginationSolution.Data;
+using QuestPDF.Infrastructure;
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 

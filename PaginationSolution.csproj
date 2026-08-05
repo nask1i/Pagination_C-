@@ -23,4 +23,9 @@
       <Compile Remove="Services\DatasetService.cs" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="Migrations\" />
+    </ItemGroup>
+    
+
 </Project>

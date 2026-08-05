@@ -23,4 +23,9 @@ public class TaxiTrip
     public decimal? TipAmount { get; set; }
     public decimal? TollsAmount { get; set; }
     public decimal? TotalAmount { get; set; }
+    
+    //columns
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    
 }

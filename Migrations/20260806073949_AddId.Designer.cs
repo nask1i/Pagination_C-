@@ -12,8 +12,8 @@ using PaginationSolution.Data;
 namespace PaginationSolution.Migrations
 {
     [DbContext(typeof(TaxiDb))]
-    [Migration("20260805090553_AddCreatedUpdatedColumns")]
-    partial class AddCreatedUpdatedColumns
+    [Migration("20260806073949_AddId")]
+    partial class AddId
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -27,8 +27,11 @@ namespace PaginationSolution.Migrations
 
             modelBuilder.Entity("PaginationSolution.Models.TaxiTrip", b =>
                 {
-                    b.Property<string>("Medallion")
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -46,6 +49,10 @@ namespace PaginationSolution.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("HackLicense")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Medallion")
+                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal?>("MtaTax")
@@ -84,7 +91,7 @@ namespace PaginationSolution.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
-                    b.HasKey("Medallion");
+                    b.HasKey("Id");
 
                     b.ToTable("TaxiTrips", "dbo");
                 });

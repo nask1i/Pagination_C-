@@ -4,54 +4,56 @@ using Microsoft.EntityFrameworkCore;
 using PaginationSolution.Models;
 
 namespace PaginationSolution.Services;
-    
+
 //public class TripService(TaxiDb taxiDb) : ITripsService
 // {
-    // private readonly TaxiDb _taxiDb = taxiDb;
+// private readonly TaxiDb _taxiDb = taxiDb;
 public class TripService(IDbContextFactory<TaxiDb> dbFactory) : ITripsService
 {
     private readonly IDbContextFactory<TaxiDb> _dbFactory = dbFactory;
 
-    public async Task<bool> deleteTrip(string medallion)
-    {
-        if (string.IsNullOrWhiteSpace(medallion))
-        {
-            return false;
-        }
-    
-        //when working with blazor injecting a single scoped DbContext into a service can lead to threading
-        //conflicts because DbContext is not thread safe. solution use IDbContextFactory
+    public async Task<bool> deleteTrip(int id)
+    {//when working with blazor injecting a single scoped DbContext into a service can lead to threading
+        //conflicts because DbContext is not thread safe. solution: use IDbContextFactory
         await using var context = await _dbFactory.CreateDbContextAsync();
-        var trip = await context.TaxiTrips.FindAsync(medallion);
+        var trip = await context.TaxiTrips.FindAsync(id);
         if (trip == null)
         {
             return false;
         }
 
         context.TaxiTrips.Remove(trip);
-        
         await context.SaveChangesAsync();
         
         return true;
     }
 
+    public async Task<bool> createTrip(TaxiTrip newTrip)
+    {
+        await using var context = await _dbFactory.CreateDbContextAsync();
+
+        DateTime local = DateTime.Now;
+        newTrip.CreatedAt = local;
+        newTrip.UpdatedAt = local;
+
+        context.TaxiTrips.Add(newTrip);
+        await context.SaveChangesAsync();
+
+        return true;
+    }
+
     public async Task<bool> editTrip(TaxiTrip updatedTrip)
     {
-        if (string.IsNullOrWhiteSpace(updatedTrip.Medallion))
-        {
-            return false;
-        }
-
         await using var context = await _dbFactory.CreateDbContextAsync();
         
-        var trip = await context.TaxiTrips.FindAsync(updatedTrip.Medallion);
+        var trip = await context.TaxiTrips.FindAsync(updatedTrip.Id);
         if (trip == null)
         {
             return false;
         }
         
         ApplyEditableFields(trip, updatedTrip);
-        trip.UpdatedAt = DateTime.UtcNow;
+        trip.UpdatedAt = DateTime.Now;
         
         await context.SaveChangesAsync();
         
@@ -60,6 +62,7 @@ public class TripService(IDbContextFactory<TaxiDb> dbFactory) : ITripsService
 
     public static void ApplyEditableFields(TaxiTrip trip, TaxiTrip updatedTrip)
     {
+        trip.Medallion = updatedTrip.Medallion;
         trip.HackLicense = updatedTrip.HackLicense;
         trip.PickupDateTime = updatedTrip.PickupDateTime;
         trip.DropoffDateTime = updatedTrip.DropoffDateTime;
@@ -78,4 +81,3 @@ public class TripService(IDbContextFactory<TaxiDb> dbFactory) : ITripsService
         trip.TotalAmount = updatedTrip.TotalAmount;
     }
 }
-

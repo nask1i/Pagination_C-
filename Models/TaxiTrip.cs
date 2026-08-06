@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
+
 namespace PaginationSolution.Models;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -6,6 +8,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 public class TaxiTrip
 {
     [Key]
+    public int Id { get; set; }
     public string Medallion { get; set; } = string.Empty;
     public string? HackLicense { get; set; }
     public DateTime? PickupDateTime { get; set; }

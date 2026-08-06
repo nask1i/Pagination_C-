@@ -1,4 +1,4 @@
-@page "/taxitrips"
+@page "/"
 @rendermode InteractiveServer
 @using Microsoft.EntityFrameworkCore
 @using PaginationSolution.Data
@@ -15,7 +15,7 @@
 
 <div>
     <label>Search:</label>
-        <input type="text" @bind="SearchTerm" @bind:event="oninput" @onkeyup="HandleSearch" />
+    <input type="text" @bind="SearchTerm" @bind:event="oninput" @onkeyup="HandleSearch" />
 
     <label>Page Size:</label>
     <select @onchange="OnPageSizeChanged">
@@ -26,71 +26,73 @@
     </select>
 
     <button @onclick="ExportToPdf" style="margin-left: 15px;">Export to PDF</button>
+    <button @onclick="CreateTrip" style="margin-left: 15px;">Create</button>
 </div>
 
 @if (!string.IsNullOrEmpty(PdfErrorMessage))
 {
-    <div color="red">Error exporting PDF: @PdfErrorMessage</div>
-}
-
-@if (!string.IsNullOrEmpty(StatusMessage))
-{
-    <div>@StatusMessage</div>
+    <div style="color:red;">Error exporting PDF: @PdfErrorMessage</div>
 }
 
 @if (EditTrip != null)
 {
     <div style="border: 1px solid #ccc; padding: 10px; margin-top: 10px; max-width: 900px;">
-        <h4>Edit Trip @EditTrip.Medallion</h4>
+        <h4>@(IsNewTrip ? "Create new trip" : $"Edit trip ID: {EditTrip.Id}")</h4>
         <table cellpadding="4">
             <tbody>
                 <tr>
-                    <td><label>Hack License</label></td>
+                    <td><label>Medallion</label></td>
+                    <td>
+                        <input @bind="EditTrip.Medallion" />
+                    </td>
+                    <td><label>HackLicense</label></td>
                     <td><input @bind="EditTrip.HackLicense" /></td>
-                    <td><label>Payment Type</label></td>
-                    <td><input @bind="EditTrip.PaymentType" /></td>
                 </tr>
                 <tr>
-                    <td><label>Pickup DateTime</label></td>
+                    <td><label>PaymentType</label></td>
+                    <td><input @bind="EditTrip.PaymentType" /></td>
+                    <td><label>PickupDateTime</label></td>
                     <td><input type="datetime-local" @bind="EditTrip.PickupDateTime" /></td>
+                </tr>
+                <tr>
                     <td><label>Dropoff DateTime</label></td>
                     <td><input type="datetime-local" @bind="EditTrip.DropoffDateTime" /></td>
-                </tr>
-                <tr>
-                    <td><label>Trip Time</label></td>
+                    <td><label>TripTime</label></td>
                     <td><input type="number" @bind="EditTrip.TripTimeInSecs" /></td>
+                </tr>
+                <tr>
                     <td><label>Distance</label></td>
-                    <td><input type="number" step="0.01" @bind="EditTrip.TripDistance" /></td>
-                </tr>
-                <tr>
-                    <td><label>Pickup Longitude</label></td>
+                    <td><input type="number" step="1" @bind="EditTrip.TripDistance" /></td>
+                    <td><label>PickupLongitude</label></td>
                     <td><input type="number" step="0.000001" @bind="EditTrip.PickupLongitude" /></td>
-                    <td><label>Pickup Latitude</label></td>
+                </tr>
+                <tr>
+                    <td><label>PickupLatitude</label></td>
                     <td><input type="number" step="0.000001" @bind="EditTrip.PickupLatitude" /></td>
-                </tr>
-                <tr>
-                    <td><label>Dropoff Longitude</label></td>
+                    <td><label>DropoffLongitude</label></td>
                     <td><input type="number" step="0.000001" @bind="EditTrip.DropoffLongitude" /></td>
-                    <td><label>Dropoff Latitude</label></td>
-                    <td><input type="number" step="0.000001" @bind="EditTrip.DropoffLatitude" /></td>
                 </tr>
                 <tr>
-                    <td><label>Fare Amount</label></td>
+                    <td><label>DropoffLatitude</label></td>
+                    <td><input type="number" step="0.000001" @bind="EditTrip.DropoffLatitude" /></td>
+                    <td><label>FareAmount</label></td>
                     <td><input type="number" step="0.01" @bind="EditTrip.FareAmount" /></td>
+                </tr>
+                <tr>
                     <td><label>Surcharge</label></td>
                     <td><input type="number" step="0.01" @bind="EditTrip.Surcharge" /></td>
-                </tr>
-                <tr>
-                    <td><label>MTA Tax</label></td>
+                    <td><label>MtaTax</label></td>
                     <td><input type="number" step="0.01" @bind="EditTrip.MtaTax" /></td>
-                    <td><label>Tip Amount</label></td>
-                    <td><input type="number" step="0.01" @bind="EditTrip.TipAmount" /></td>
                 </tr>
                 <tr>
-                    <td><label>Tolls Amount</label></td>
-                    <td><input type="number" step="0.01" @bind="EditTrip.TollsAmount" /></td>
-                    <td><label>Total Amount</label></td>
-                    <td><input type="number" step="0.01" @bind="EditTrip.TotalAmount" /></td>
+                    <td><label>TipAmount</label></td>
+                    <td><input type="number" step="0.1" @bind="EditTrip.TipAmount" /></td>
+                    <td><label>TollsAmount</label></td>
+                    <td><input type="number" step="0.1" @bind="EditTrip.TollsAmount" /></td>
+                </tr>
+                <tr>
+                    <td><label>TotalAmount</label></td>
+                    <td><input type="number" step="1" @bind="EditTrip.TotalAmount" /></td>
                 </tr>
             </tbody>
         </table>
@@ -106,6 +108,7 @@
     <table border="1" cellpadding="5" cellspacing="0">
         <thead>
             <tr>
+                <th @onclick='() => Sort("Id")'>ID @GetSortIcon("Id")</th>
                 <th @onclick='() => Sort("Medallion")'>Medallion @GetSortIcon("Medallion")</th>
                 <th @onclick='() => Sort("HackLicense")'>Hack License @GetSortIcon("HackLicense")</th>
                 <th @onclick='() => Sort("PickupDateTime")'>Pickup DateTime @GetSortIcon("PickupDateTime")</th>
@@ -123,16 +126,16 @@
                 <th @onclick='() => Sort("TipAmount")'>Tip Amount @GetSortIcon("TipAmount")</th>
                 <th @onclick='() => Sort("TollsAmount")'>Tolls Amount @GetSortIcon("TollsAmount")</th>
                 <th @onclick='() => Sort("TotalAmount")'>Total Amount @GetSortIcon("TotalAmount")</th>
-                //added new
                 <th @onclick='() => Sort("CreatedAt")'>Created At @GetSortIcon("CreatedAt")</th>
                 <th @onclick='() => Sort("UpdatedAt")'>Updated At @GetSortIcon("UpdatedAt")</th>
-                <th>Actions</th>
+                <th>CRUD</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var trip in Trips)
             {
                 <tr>
+                    <td>@trip.Id</td>
                     <td>@trip.Medallion</td>
                     <td>@trip.HackLicense</td>
                     <td>@trip.PickupDateTime?.ToString("g")</td>
@@ -150,12 +153,11 @@
                     <td>@trip.TipAmount?.ToString("C")</td>
                     <td>@trip.TollsAmount?.ToString("C")</td>
                     <td>@trip.TotalAmount?.ToString("C")</td>
-                    //added new
                     <td>@trip.CreatedAt.ToString("g")</td>
                     <td>@trip.UpdatedAt.ToString("g")</td>
                     <td>
                         <button @onclick="() => StartEdit(trip)">Edit</button>
-                        <button @onclick="() => DeleteTripAsync(trip.Medallion)">Delete</button>
+                        <button @onclick="() => DeleteTripAsync(trip.Id)">Delete</button>
                     </td>
                 </tr>
             }
@@ -183,10 +185,9 @@
     private int TotalPages => (int)Math.Ceiling((double)TotalRecords / PageSize);
 
     private string SearchTerm = string.Empty;
-    private string SortColumn = "Medallion";
+    private string SortColumn = "Id";
     private bool SortAscending = true;
     private TaxiTrip? EditTrip;
-    private string? StatusMessage;
 
     protected override async Task OnInitializedAsync() => await LoadDataAsync();
 
@@ -197,14 +198,18 @@
         if (!string.IsNullOrWhiteSpace(SearchTerm))
         {
             string term = SearchTerm.Trim().ToLower();
+            bool isId = int.TryParse(term, out int searchId);
+
             query = query.Where(t =>
+                (isId && t.Id == searchId) || 
                 (t.Medallion != null && t.Medallion.ToLower().Contains(term)) ||
                 (t.HackLicense != null && t.HackLicense.ToLower().Contains(term)) ||
                 (t.PaymentType != null && t.PaymentType.ToLower().Contains(term)));
         }
 
         return SortColumn switch
-        {
+        {    
+            "Id" => SortAscending ? query.OrderBy(t => t.Id) : query.OrderByDescending(t => t.Id),
             "Medallion" => SortAscending ? query.OrderBy(t => t.Medallion) : query.OrderByDescending(t => t.Medallion),
             "HackLicense" => SortAscending ? query.OrderBy(t => t.HackLicense) : query.OrderByDescending(t => t.HackLicense),
             "PickupDateTime" => SortAscending ? query.OrderBy(t => t.PickupDateTime) : query.OrderByDescending(t => t.PickupDateTime),
@@ -222,10 +227,9 @@
             "TipAmount" => SortAscending ? query.OrderBy(t => t.TipAmount) : query.OrderByDescending(t => t.TipAmount),
             "TollsAmount" => SortAscending ? query.OrderBy(t => t.TollsAmount) : query.OrderByDescending(t => t.TollsAmount),
             "TotalAmount" => SortAscending ? query.OrderBy(t => t.TotalAmount) : query.OrderByDescending(t => t.TotalAmount),
-            //added these
             "CreatedAt" => SortAscending ? query.OrderBy(t => t.CreatedAt) : query.OrderByDescending(t => t.CreatedAt),
             "UpdatedAt" => SortAscending ? query.OrderBy(t => t.UpdatedAt) : query.OrderByDescending(t => t.UpdatedAt),
-            _ => SortAscending ? query.OrderBy(t => t.TotalAmount) : query.OrderByDescending(t => t.TotalAmount),
+            _ => SortAscending ? query.OrderBy(t => t.Id) : query.OrderByDescending(t => t.Id),
         };
     }
 
@@ -275,59 +279,63 @@
         await LoadDataAsync();
     }
 
-    //added new
+    private bool IsNewTrip = false;
+
+    private void CreateTrip()
+    {
+        IsNewTrip = true;
+        EditTrip = new TaxiTrip
+        {
+            PickupDateTime = DateTime.Now,
+            DropoffDateTime = DateTime.Now,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+    }
+
     private void StartEdit(TaxiTrip trip)
     {
-        StatusMessage = null;
+        IsNewTrip = false;
         EditTrip = CopyTrip(trip);
     }
-//added new
+
     private void CancelEdit()
     {
         EditTrip = null;
+        IsNewTrip = false;
     }
-//added new
+
     private async Task SaveEditAsync()
     {
         if (EditTrip == null)
-        {
             return;
-        }
 
-        StatusMessage = null;
-        var updated = await TripsService.editTrip(EditTrip);
-        if (updated)
+        if (IsNewTrip)
         {
-            StatusMessage = "Trip updated.";
-            EditTrip = null;
-            await LoadDataAsync();
+            await TripsService.createTrip(EditTrip);
         }
         else
         {
-            StatusMessage = "Trip could not be updated.";
-        }
-    }
-//added new
-    private async Task DeleteTripAsync(string medallion)
-    {
-        var confirmed = await JS.InvokeAsync<bool>("confirm", $"Delete trip {medallion}?");
-        if (!confirmed)
-        {
-            return;
+            await TripsService.editTrip(EditTrip);
         }
 
-        if (EditTrip?.Medallion == medallion)
-        {
-            EditTrip = null;
-        }
-
-        var deleted = await TripsService.deleteTrip(medallion);
-        StatusMessage = deleted ? "Trip deleted." : "Trip could not be deleted.";
+        EditTrip = null;
+        IsNewTrip = false;
         await LoadDataAsync();
     }
-//added new
+
+    private async Task DeleteTripAsync(int id)
+    {
+        var confirmed = await JS.InvokeAsync<bool>("confirm", $"delete trip ID {id}?");
+        if (!confirmed) return;
+
+        await TripsService.deleteTrip(id);
+        await LoadDataAsync();
+    }
+    
     private static TaxiTrip CopyTrip(TaxiTrip trip) => new()
     {
+        Id = trip.Id,
         Medallion = trip.Medallion,
         HackLicense = trip.HackLicense,
         PickupDateTime = trip.PickupDateTime,

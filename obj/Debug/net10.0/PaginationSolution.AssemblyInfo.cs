@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PaginationSolution")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+bcaebf3fef7bbde43b7489c59edcba471e9b70f0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+474813dc032da7fb95fbf7ddcf0ab9bee7d4409b")]
 [assembly: System.Reflection.AssemblyProductAttribute("PaginationSolution")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PaginationSolution")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
